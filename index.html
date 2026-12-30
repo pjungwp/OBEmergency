@@ -9,7 +9,8 @@
   <link rel="icon" href="icons/favicon-48.png" type="image/png" sizes="48x48">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preload" as="image" type="image/webp" href="img/aurora-900.webp" imagesrcset="img/aurora-900.webp 900w, img/aurora-1600.webp 1600w" imagesizes="(min-width:800px) 800px, 100vw">
-  <script>try{if(JSON.parse(localStorage.getItem("ob-emergency-assist.settings.v1")||"{}").largeText)document.documentElement.classList.add("text-lg");}catch{}</script>
+  <script>/* Text size (100/115/130). The old "Larger text" on/off setting becomes 115. */
+    try{const k="ob-emergency-assist.text-size";let n=localStorage.getItem(k);if(!n&&JSON.parse(localStorage.getItem("ob-emergency-assist.settings.v1")||"{}").largeText)localStorage.setItem(k,n="115");if(n>100)document.documentElement.classList.add("text-lg");}catch{}</script>
   <style>
     /* Splash: shown until the app is ready; the loader is real and animated (art has none baked in). */
     #splash{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:#7a0204;overflow:hidden;transition:opacity .35s ease}
@@ -33,27 +34,15 @@
   </div>
   <script>try{if(sessionStorage.getItem("oba.splash"))document.getElementById("splash").remove();else{sessionStorage.setItem("oba.splash","1");window.__splashAt=Date.now();}}catch{}</script>
   <div id="app" class="app-shell">
-    <header class="app-header">
+    <app-header role="banner" app-title="OB Emergency Assist" share-url="https://linsobemergency.netlify.app" text-key="ob-emergency-assist.text-size" text-target="html">
+      <button class="hdr-btn pill hdr-wide" data-action="team-join" title="Join a team session" aria-label="Join a team session" data-team-only hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c2.6.2 4.6 1.7 5.1 4.8"/></svg><span class="lbl">Join team</span>
+        </button>
       <button class="hdr-btn square" data-action="open-menu" aria-label="Open menu" aria-controls="menuDrawer" aria-expanded="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
-      <button class="hdr-brand" data-nav="emergency" aria-label="OB Emergency Assist — home"><img src="icons/favicon-48.png" alt="" width="32" height="32"><span>OB Emergency Assist</span></button>
-      <div class="hdr-actions">
-        <button class="hdr-btn pill" data-action="toggle-text" aria-pressed="false" title="Larger text" aria-label="Larger text">
-          <span class="aa" aria-hidden="true">A<b>A</b></span><span class="lbl">Larger text</span>
-        </button>
-        <button class="hdr-btn pill hdr-wide" data-action="team-join" title="Join a team session" aria-label="Join a team session" data-team-only hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c2.6.2 4.6 1.7 5.1 4.8"/></svg><span class="lbl">Join team</span>
-        </button>
-        <button class="hdr-btn pill hdr-wide" data-action="share" title="Share this" aria-label="Share this">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2v2h-2zM18 14h2v2h-2z"/></svg><span class="lbl">Share this</span>
-        </button>
-        <button class="hdr-btn pill primary" data-action="install" title="Download app" aria-label="Download app">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span class="lbl lbl-keep">Download app</span>
-        </button>
-      </div>
-      <button class="hdr-avatar" data-action="show-about" aria-label="About OB Emergency Assist" title="About"><picture><source type="image/webp" srcset="img/avatar.webp"><img src="img/avatar.png" alt="" width="44" height="44"></picture></button>
-    </header>
+      <div slot="about"><p class="lead">A phone-first clinical guidance and simulation prototype. It is not a medical record, does not replace clinical judgment and must be reviewed against current institutional protocols before clinical use.</p><div class="about-list"><div><strong>Version</strong><span data-app-version></span></div><div><strong>Content review</strong><span data-review-date></span></div><div><strong>Data</strong><span>Stored only in this browser</span></div><div><strong>Network</strong><span>Core content available offline after first successful load</span></div></div><h3>Planned Workspace transition</h3><p>The state engine uses event-style actions so a later Google Workspace adapter can synchronize session codes, task ownership, medication events and timelines across devices.</p></div>
+    </app-header>
 
     <div id="clinicalNotice" class="clinical-notice">
       <span><strong>Clinical prototype:</strong> verify against your institution’s current policy before clinical use.</span>
@@ -79,12 +68,7 @@
     <button data-nav="education">Education &amp; TeamSTEPPS</button>
     <a href="sim-master.html">Facilitate a simulation <small>Sim Master</small></a>
     <a href="index.html?practice=1">Practice mode <small>team phone during a sim</small></a>
-    <hr>
-    <button data-action="toggle-text">Larger text <small id="drawerTextState">Off</small></button>
     <button data-action="team-join" data-team-only hidden>Join a team session <small>enter a code</small></button>
-    <button data-action="share">Share this app</button>
-    <button data-action="install">Download app</button>
-    <button data-action="show-about">About &amp; sources</button>
   </nav>
 
   <div id="sheetBackdrop" class="sheet-backdrop" hidden></div>
@@ -106,6 +90,7 @@
     </div>
   </template>
 
+  <script src="app-header.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -29,7 +29,7 @@ The workflow decides the screen, not a layout picker.
 
 **State B — Split Action Dashboard** (default whenever a session is active):
 
-1. **Header**: back/menu, emergency icon + name, elapsed clock, SIMULATION / LIVE badge, ⋮ session menu (sound, larger text, sim clock, End).
+1. **Header**: back/menu, emergency icon + name, elapsed clock, SIMULATION / LIVE badge, ⋮ session menu (sound, text size, sim clock, End).
 2. **Status strip** (only when needed): queued question chip · overdue count · next reminder · Sim time.
 3. **Banners** (P2): milestones and minute marks; never a takeover. **Alert card** (P1): reassessment or post-dose reminder with Assessed / Acknowledge / Snooze 1 min; after two snoozes it becomes a banner.
 4. **Left (55%)**: the single most-urgent action — very large label, one big DONE / Assessed / Record dose / Started button. Selection order: pinned by the last decision → overdue → critical → in pathway order.

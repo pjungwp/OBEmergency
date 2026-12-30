@@ -485,7 +485,7 @@ document.addEventListener("keydown",e=>{
   if(e.key.toLowerCase()==="i")openSheet("inject",{title:"Inject"});
   const n=Number(e.key);if(n>=1&&n<=3)$$(".mv")[n-1]?.click();
 });
-$("#smText")?.addEventListener("click",()=>{const on=!document.documentElement.classList.contains("text-lg");document.documentElement.classList.toggle("text-lg",on);$("#smText").setAttribute("aria-pressed",String(on));try{const k="ob-emergency-assist.settings.v1",s=JSON.parse(localStorage.getItem(k)||"{}");s.largeText=on;localStorage.setItem(k,JSON.stringify(s));}catch{}});
+$("#smText")?.addEventListener("click",()=>{const on=!document.documentElement.classList.contains("text-lg");document.documentElement.classList.toggle("text-lg",on);$("#smText").setAttribute("aria-pressed",String(on));try{localStorage.setItem("ob-emergency-assist.text-size",on?"115":"100");}catch{}});
 // Phone back button: close the sheet, then step back a screen. During a running scenario it never leaves.
 installBackGuard(()=>{
   if(ui.sheet){closeSheet();return true;}

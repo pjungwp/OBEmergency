@@ -75,6 +75,7 @@ function page(htmlFile,cssFile,entry,overrides,A){
   html=html.replace(/<meta charset="utf-8">/,m=>`${m}\n  ${shim(A)}`);
   html=html.replace(new RegExp(`\\s*<link rel="stylesheet" href="${cssFile}">`),()=>`\n  <style>${cssWithAssets(read(cssFile),A)}</style>`);
   html=html.replace(new RegExp(`\\s*<script type="module" src="${entry}"></script>`),()=>`\n  <script>\n${bundle(entry,overrides)}\n  </script>`);
+  html=html.replace('<script src="app-header.js"></script>',()=>`<script>\n${read("app-header.js")}\n  </script>`);
   if(/<script type="module"/.test(html))throw new Error(`${htmlFile}: module script left unbundled`);
   if(/<\?(?![!=])/.test(html.replace(/<\?!= [^?]*\?>/g,"")))throw new Error(`${htmlFile}: stray "<?" would break the Apps Script template`);
   return html;

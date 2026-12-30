@@ -240,6 +240,7 @@ function renderActiveSession(){
     const d=(DECISIONS[e.id]||[]).find(x=>x.id===take.id);
     if(d){
       if(!$("#infoSheet").hidden&&$("#infoSheet").classList.contains("open"))closeSheet(); // the question takes the whole screen
+      header.shadowRoot?.querySelector("dialog[open]")?.close();
       main.innerHTML=decisionModeHTML({e,d,ctx,pendingCount,waitingCount:waitingList.length});
       document.body.classList.add("decision-open");
       requestAnimationFrame(()=>$("#decisionQ")?.focus({preventScroll:true}));
@@ -317,7 +318,7 @@ function showSessionMenu(){
   const sim=session.mode==="simulation";
   openSheet({eyebrow:"SESSION",title:EMERGENCIES[session.emergencyId].name,html:`<div class="session-menu">
     <button class="button secondary full" data-action="toggle-sound">${session.sound?"🔊 Sound on — mute":"🔇 Sound off — unmute"}</button>
-    <button class="button secondary full" data-action="toggle-text">Larger text: ${settings.largeText?"on":"off"}</button>
+    <button class="button secondary full" data-action="text-size">Text size</button>
     ${sim?`<button class="button secondary full" data-action="sim-time">Simulation clock</button>`:`<button class="button secondary full" data-action="live-advance">Advance time…</button>`}
     ${TEAM_ON?`<button class="button secondary full" data-action="team">${store.teamStatus().code?`👥 Team · ${formatCode(store.teamStatus().code)}`:"👥 Share with team phones"}</button>`:""}
     <button class="button danger full" data-action="end-session">End session</button></div>`});
@@ -973,10 +974,6 @@ function liveAdvanceWarning(){
   openSheet({eyebrow:"LIVE SESSION",title:"Time can’t be changed",html:`<p class="lead">This clock is real time. Advancing or pausing it would make the record wrong.</p><p>To practice with time controls, run a separate simulation on Sim Master. This live session keeps running.</p><a class="button primary full" href="sim-master.html" target="_blank" rel="noopener">Open Sim Master in a new tab</a><button class="button secondary full" data-action="close-sheet">Back to actions</button>`});
 }
 
-function showAbout(){
-  openSheet({eyebrow:"ABOUT THIS BUILD",title:"OB Emergency Assist",html:`<div class="about-avatar"><img src="img/avatar.png" alt="" width="88" height="88"><div><strong>Dr. Weiping Lin</strong><span>Creator · OB/GYN</span></div></div><p class="lead">A phone-first clinical guidance and simulation prototype. It is not a medical record, does not replace clinical judgment and must be reviewed against current institutional protocols before clinical use.</p><div class="about-list"><div><strong>Version</strong><span>${APP_VERSION}</span></div><div><strong>Content review</strong><span>${CONTENT_REVIEW_DATE}</span></div><div><strong>Data</strong><span>Stored only in this browser</span></div><div><strong>Network</strong><span>Core content available offline after first successful load</span></div></div><h3>Planned Workspace transition</h3><p>The state engine uses event-style actions so a later Google Workspace adapter can synchronize session codes, task ownership, medication events and timelines across devices.</p>`});
-}
-
 let sheetGen=0; // a sheet opened right after a close must not be hidden by that close's delayed cleanup
 function openSheet({eyebrow="",title,html,wide=false}){sheetGen++;
   $("#sheetEyebrow").textContent=eyebrow;$("#sheetTitle").textContent=title;$("#sheetBody").innerHTML=html;$("#infoSheet").classList.toggle("wide",!!wide);$("#sheetBackdrop").hidden=false;$("#infoSheet").hidden=false;document.body.classList.add("sheet-open");setTimeout(()=>$("#infoSheet").classList.add("open"),10);
@@ -1193,7 +1190,6 @@ document.addEventListener("click",e=>{
   if(a==="open-due")showDue(b.dataset.timerId);
   if(a==="ack-timer")acknowledgeTimer(b.dataset.timerId);
   if(a==="record-med")recordMedication(b.dataset.medId);
-  if(a==="show-about")showAbout();
   if(a==="end-session")endSession();
   if(a==="team")showTeam();
   if(a==="team-share")teamShare();
@@ -1222,13 +1218,13 @@ document.addEventListener("keydown",e=>{
 });
 $("#sheetBackdrop").addEventListener("click",closeSheet);
 // ---------- Header controls ----------
-let deferredInstall=null;
-window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;});
-function applyTextSize(){
-  document.documentElement.classList.toggle("text-lg",!!settings.largeText);
-  $$("[data-action=toggle-text]").forEach(b=>b.setAttribute("aria-pressed",String(!!settings.largeText)));
-  const st=$("#drawerTextState");if(st)st.textContent=settings.largeText?"On":"Off";
-}
+// The shared <app-header> (app-header.js, from app-skins) holds text size, download, share and about.
+const header=$("app-header");
+$("[data-app-version]").textContent=APP_VERSION;$("[data-review-date]").textContent=CONTENT_REVIEW_DATE;
+// Layout tweaks for enlarged text follow the size the header applies.
+function syncTextSize(){const h=document.documentElement,z=Number(getComputedStyle(h).zoom)||1;h.classList.toggle("text-lg",z>1);h.classList.toggle("text-xl",z>1.2);h.style.setProperty("--ah-unzoom",1/z);}
+header.addEventListener("click",syncTextSize);syncTextSize();
+header.addEventListener("app-home",e=>{e.preventDefault();goRoot("emergency");navigate("emergency");});
 // Navigation always lands on the top page of a section (not whatever was open there before).
 function goRoot(r){
   if(r==="emergency"&&session?.status!=="active")selectedEmergency=null;
@@ -1263,36 +1259,15 @@ function drawerGo(go){
 }
 function openMenu(){buildMenuTree();const dr=$("#menuDrawer");dr.classList.remove("tree");clearTimeout(treeTimer);treeTimer=setTimeout(()=>dr.classList.add("tree"),1000);const d=$("#menuDrawer");d.hidden=false;$("#drawerBackdrop").hidden=false;requestAnimationFrame(()=>d.classList.add("open"));$("[data-action=open-menu]").setAttribute("aria-expanded","true");$$("#menuDrawer [data-nav]").forEach(b=>b.classList.toggle("active",b.dataset.nav===route));}
 function closeMenu(){const d=$("#menuDrawer");d.classList.remove("open");$("[data-action=open-menu]")?.setAttribute("aria-expanded","false");setTimeout(()=>{d.hidden=true;$("#drawerBackdrop").hidden=true;},160);}
-async function shareApp(){
-  const url=location.origin+location.pathname.replace(/index\.html$/,"");
-  const data={title:"OB Emergency Assist",text:"Phone-first OB emergency guidance, timers and simulation.",url};
-  if(navigator.share){try{await navigator.share(data);}catch{}return;}
-  try{await navigator.clipboard.writeText(url);toast("Link copied");}
-  catch{openSheet({eyebrow:"SHARE",title:"Copy this link",html:`<p class="lead">${esc(url)}</p>`});}
-}
-function installApp(){
-  if(matchMedia("(display-mode: standalone)").matches||navigator.standalone){toast("Already installed on this device");return;}
-  if(deferredInstall){deferredInstall.prompt();deferredInstall.userChoice.finally(()=>{deferredInstall=null;});return;}
-  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-  openSheet({eyebrow:"DOWNLOAD APP",title:"Add to your home screen",html:`
-    <p class="lead">Installing keeps the app one tap away and available offline after the first load.</p>
-    <div class="install-steps ${ios?"":"dim-ios"}"><h3>iPhone / iPad (Safari)</h3><ol><li>Tap the Share button.</li><li>Choose <strong>Add to Home Screen</strong>.</li><li>Tap <strong>Add</strong>.</li></ol></div>
-    <div class="install-steps"><h3>Android (Chrome)</h3><ol><li>Tap the ⋮ menu.</li><li>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li></ol></div>
-    <div class="install-steps"><h3>Laptop (Chrome / Edge)</h3><ol><li>Click the install icon in the address bar, or the browser menu → <strong>Install</strong>.</li></ol></div>`});
-}
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-action]");if(!b)return;const a=b.dataset.action;
   if(a==="open-menu")openMenu();
   if(a==="close-menu")closeMenu();
-  if(a==="toggle-text"){settings.largeText=!settings.largeText;saveSettings();applyTextSize();toast(settings.largeText?"Larger text on":"Larger text off");}
-  if(a==="share"){closeMenu();shareApp();}
-  if(a==="install"){closeMenu();installApp();}
-  if(a==="show-about"&&!$("#menuDrawer").hidden)closeMenu();
+  if(a==="text-size"){closeSheet();header.size();}
 });
 document.addEventListener("click",e=>{const b=e.target.closest("#menuDrawer [data-nav], #menuDrawer a");if(b)closeMenu();});
 document.addEventListener("click",e=>{if(e.target.closest("[data-action=close-menu]"))clearTimeout(treeTimer);});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#menuDrawer").hidden)closeMenu();});
-applyTextSize();
 
 function updateConnectivity(quiet=false){
   const online=navigator.onLine;$("#connectionDot")?.classList.toggle("offline",!online);const l=$("#connectionLabel");if(l)l.textContent=online?"Ready":"Offline";if(!online&&!quiet)toast("Offline · this device continues locally","alert");
@@ -1351,15 +1326,6 @@ store.subscribe(next=>{
     render();
   }
 });
-// Header fit: drop button labels (then the brand text) only as far as needed so nothing overflows.
-function fitHeader(){
-  const h=$(".app-header");if(!h)return;const steps=["hdr-c1","hdr-c2","hdr-c3"];
-  h.classList.remove(...steps);
-  const over=()=>h.scrollWidth>h.clientWidth+1||[...h.querySelectorAll(".hdr-btn,.hdr-brand span")].some(el=>el.scrollWidth>el.clientWidth+1);
-  for(const c of steps){if(!over())break;h.classList.add(c);}
-}
-if(typeof ResizeObserver!=="undefined")new ResizeObserver(()=>fitHeader()).observe(document.querySelector(".app-header"));
-window.addEventListener("load",fitHeader);document.fonts?.ready?.then(fitHeader);
 let lastRosterKey="";
 if(TEAM_ON)$$("[data-team-only]").forEach(el=>{el.hidden=false;});
 if(TEAM_ON){
